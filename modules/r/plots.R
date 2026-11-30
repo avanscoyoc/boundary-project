@@ -30,6 +30,9 @@ IUCN_LTYPES <- c("Strict" = "solid", "Non-strict" = "dashed", "Unknown" = "dotte
 FIG3_X <- c(0, 0.8)
 FIG3_Y <- list(extent = c(0.5, 0.65), intensity = c(0.5, 1))
 FIG3_Y_STEP <- c(extent = 0.05, intensity = 0.1)
+# Interactions drawn as Fig. 3 panels: HMI × IUCN only. The 8-biome HMI × biome panels were too
+# busy to read; their slopes and contrasts are in Table SY.
+FIG3_FACTORS <- "IUCN_group"
 # Fig. 4B: edge extent axis (left); edge intensity (right) is rescaled so its range over the case
 # PAs spans extent's. Set from the case series; .fig4b_long() warns when a value falls outside.
 FIG4B_Y <- c(0.30, 0.98)
@@ -107,10 +110,13 @@ fig3a_rows <- function(coef, response_sd, biome_order, ref) {
 #' marginal Wald p < alpha (the Methods interpret HMI slopes only there). `wald`: the H2/H3 rows
 #' (TableSY_wald_interactions). Optional `sens`, the "Mean model, HMI interactions (Wald F)" rows
 #' of TableS_sensitivity_models, also requires p < alpha in every sensitivity run (script 10 does
-#' not pass it). Returns factor, response, p.value (with `sens`, also n_runs and
-#' p_max_sensitivity): IUCN panels first, then biome, each in the order of `responses`.
+#' not pass it). `factors`: the interactions that may get a panel (script 10: FIG3_FACTORS).
+#' Returns factor, response, p.value (with `sens`, also n_runs and p_max_sensitivity): IUCN
+#' panels first, then biome, each in the order of `responses`.
 fig3_panels <- function(wald, alpha = 0.05,
-                        responses = intersect(names(RESPONSE_LABELS), wald$response), sens = NULL) {
+                        responses = intersect(names(RESPONSE_LABELS), wald$response), sens = NULL,
+                        factors = c("IUCN_group", "BIOME_NAME")) {
+  stopifnot(all(factors %in% c("IUCN_group", "BIOME_NAME")))
   out <- do.call(rbind, lapply(c(IUCN_group = "IUCN", BIOME_NAME = "BIOME"), function(pat) {
     do.call(rbind, lapply(responses, function(r) {
       w <- wald[wald$response == r & grepl(":", wald$term) & grepl(pat, wald$term), ]
@@ -120,7 +126,7 @@ fig3_panels <- function(wald, alpha = 0.05,
   }))
   out <- cbind(factor = ifelse(grepl("IUCN", out$term), "IUCN_group", "BIOME_NAME"),
                out[c("response", "p.value")], stringsAsFactors = FALSE)
-  keep <- out$p.value < alpha
+  keep <- out$p.value < alpha & out$factor %in% factors
   if (!is.null(sens)) {
     sens <- sens[sens$run != "main", , drop = FALSE]
     pat <- ifelse(out$factor == "IUCN_group", "IUCN", "BIOME")
@@ -242,7 +248,8 @@ fig3 <- function(rows_a, pred_iucn, pred_biome, slopes_iucn, slopes_biome, wald,
     design <- "A\nB"; widths <- 1; heights <- c(1, 0.08)
   } else {
     design <- paste(c(paste0("A", LETTERS[1 + seq_len(k)]), strrep(LETTERS[k + 2], 2)), collapse = "\n")
-    widths <- c(1.1, 1); heights <- c(rep(1, k), 0.3)   # room for the 4-row biome legend
+    # room for the 4-row biome legend, or for panel A's one-row legend alone
+    widths <- c(1.1, 1); heights <- c(rep(1, k), if (length(last_biome)) 0.3 else 0.08)
   }
   patchwork::wrap_plots(c(list(p_a), right, list(patchwork::guide_area()))) +
     patchwork::plot_layout(design = design, guides = "collect", widths = widths, heights = heights) &

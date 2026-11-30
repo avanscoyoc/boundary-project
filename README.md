@@ -35,7 +35,7 @@ python scripts/01_collect_protected_areas.py
 python scripts/02_generate_sampling_points.py
 #  → upload each data/02_transects/upload/transect_points_NNN.zip as table assets in Earth Engine
 
-# 03 Sample NDVI gradients (Earth Engine, ~5 h)
+# 03 Sample NDVI gradients (Earth Engine, ~3 h)
 python scripts/03_sample_satellite_imagery.py
 #  → download the Drive folder 03_gee and put its CSVs in data/03_gee/ (Drive may split the
 #    download into several zips: move the CSVs of each into the one folder)
@@ -43,7 +43,7 @@ python scripts/03_sample_satellite_imagery.py
 # 04 Edge metrics (local) → results/pa_edge_metrics_ndvi.csv
 python scripts/04_compute_edge_metrics.py
 
-# 05–10 Statistical analysis (R; 06, 08 and 09 take ~2hrs for spatial fits and can require ~2GB of memory: run them one at a time)
+# 05–10 Statistical analysis (R; 06 takes ~1 h, 08 ~6 h and 09 ~1 h for spatial fits and can require ~4.5 GB of memory: run them one at a time)
 Rscript scripts/05_prepare_analysis_data.R
 Rscript scripts/06_models_mean.R
 Rscript scripts/07_trends.R
@@ -54,13 +54,13 @@ Rscript scripts/10_figures.R
 # 11–14 Validation 
 python scripts/11_validation_displace_transects.py
 #  → upload each zip in data/11_validation/upload/ as a table assets in Earth Engine
-python scripts/12_validation_sample_imagery.py
+python scripts/12_validation_sample_imagery.py   # Earth Engine, ~5 h
 #  → download the Drive folder 12_gee and put its CSVs in data/12_gee/ (as for 03)
 python scripts/13_validation_edge_metrics.py
 Rscript scripts/14_validation_compare.R
 ```
 
-Scripts 06, 08 and 09 take `--cores K` (fits run in parallel, default 2). At full size each spatial fit takes about an hour and 1.5 GB of memory (8 GB machine: one script at a time). Fits are cached in `data/05_analysis/cache/` by content (about 300 MB each), so a rerun only refits what changed; 09's quick fixed-range fits are not cached.
+Scripts 06, 08 and 09 take `--cores K` (fits run in parallel, default 2). At full size each spatial fit takes 25–60 min (08's two Table SW fits take 2–3 h each), and a script can use up to ~4.5 GB of memory (8 GB machine: one script at a time). Fits are cached in `data/05_analysis/cache/` by content (about 300 MB each), so a rerun only refits what changed; 09's quick fixed-range fits are not cached.
 
 ## What each script does
 
@@ -140,7 +140,7 @@ Scripts 06, 08 and 09 take `--cores K` (fits run in parallel, default 2). At ful
 #### 10 Figures · R
 - Draws figures from the tables of scripts 06–08.
    - **Fig. 2**: writes map layers that are styled outside the repository (GeoPackage and KML in `data/10_map_layers/`). 
-   - **Fig. 3**: mean-model coefficients in response SDs, plus one panel for each human-modification interaction whose Wald test is significant (p < 0.05).
+   - **Fig. 3**: mean-model coefficients in response SDs, plus one panel for each HMI × IUCN interaction whose Wald test is significant (p < 0.05). The HMI × biome slopes are in Table SY only (`FIG3_FACTORS` in `modules/r/plots.R`).
    - **Fig. 4**: standardised change by biome and the case study time series. 
    - **Supplementary Figure**: per-PA change in edge extent vs edge intensity.
    - **Diagnostics Figures**: Moran's I correlogram of the mean-model residuals and residual plots of the spatial models.
@@ -168,6 +168,20 @@ Tests whether the edge signal at the boundary exceeds what the same transects re
 - You can visually inspect every PA and transect point used in this analysis by running `tools/inspection_export.py`
 - Upload the zip `data/inspection/analysis_pas.zip` to Earth Engine assets. Set `ASSET_ROOT` in `tools/inspection_app.js`, and run the .js script in the Earth Engine Code Editor.
 
+
+## Counts from the final run
+
+A rerun should reproduce these counts. Every step's count is in `results/pipeline_counts.json` (01–04) and `results/analysis_counts.json` (05).
+
+| Stage | Count |
+|---|---|
+| WDPA release (August 2025) | 293,708 features |
+| After 01's filters | 6,549 PAs |
+| After 02 (overlaps, merges, interior and coverage rules) | 4,594 PAs; 1,827,048 transects (9,135,240 points) |
+| With edge metrics (04) | 4,593 PAs (Barrow Island has no complete transect-year) |
+| Analysis set (05) | 4,375 PAs; 1,739,955 transects; 25 years each |
+| Analysis set by biome | Tropical Grassland 1,019; Temperate & Montane Grassland 317; Tundra 108; Desert 369; Mediterranean 183; Tropical Forest 1,214; Temperate Forest 763; Boreal Forest 402 |
+| Validation (11–14) | 400 PAs, 50 per biome group |
 
 ## Configuration
 

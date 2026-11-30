@@ -1,8 +1,9 @@
 # 10_figures.R: the figures, from the tables of 06–08 (nothing is fitted here).
 #
 #   Fig. 3   A: main-effects coefficients of the mean models in response SDs; right: one panel
-#            per supported HMI interaction (Wald p < 0.05, fig3_panels()), listed in
-#            fig3_panels.csv for the caption.
+#            per supported HMI × IUCN interaction (Wald p < 0.05, fig3_panels(); FIG3_FACTORS in
+#            plots.R, the HMI × biome slopes are in Table SY), listed in fig3_panels.csv for
+#            the caption.
 #   Fig. 4   A, standardised change by biome and for all PAs (bootstrap means, 95% CIs), over
 #            B, the case-study series beside grey placeholders for the satellite images (added
 #            in the layout); Fig. 4A and each case PA are also written alone.
@@ -61,7 +62,7 @@ t3 <- need("tables/TableSX_mean_models_main_effects.csv", "tables/mean_models_re
 if (!is.null(t3)) {
   rows <- fig3a_rows(t3$TableSX_mean_models_main_effects, t3$mean_models_response_sd, CFG$biome_order,
                      ref = CFG$ref)
-  panels <- fig3_panels(t3$TableSY_wald_interactions)   # main analysis only
+  panels <- fig3_panels(t3$TableSY_wald_interactions, factors = FIG3_FACTORS)   # main analysis only
   readr::write_csv(panels, file.path(out$figures, "fig3_panels.csv"))
   say("Fig. 3 panels (supported interactions): %s",
       if (nrow(panels)) paste(panels$factor, panels$response, collapse = "; ") else "none")

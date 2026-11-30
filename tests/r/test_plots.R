@@ -55,6 +55,8 @@ test_that("fig3_panels keeps the supported interactions; fig3 builds with 0 to 4
   expect_identical(paste(p$factor, p$response),
                    c("IUCN_group extent", "BIOME_NAME extent", "BIOME_NAME intensity"))
   expect_equal(nrow(fig3_panels(wald, alpha = 1e-6)), 0)
+  expect_identical(paste(fig3_panels(wald, factors = "IUCN_group")$factor), "IUCN_group")
+  expect_error(fig3_panels(wald, factors = "biome"))
   expect_error(fig3_panels(wald[-1, ]))           # each response needs both interaction rows
   # with sensitivity runs: an interaction must have p < alpha in every run
   sens <- data.frame(run = rep(c("main", "a", "b"), each = 4), metric = rep(c("extent", "extent", "intensity", "intensity"), 3),
@@ -85,6 +87,8 @@ test_that("fig3_panels keeps the supported interactions; fig3 builds with 0 to 4
     pn <- fig3_panels(wald, alpha = a)
     expect_true(builds(fig3(rows, pi, pb, si, sb, wald, bo, pn)), info = nrow(pn))
   }
+  pn <- fig3_panels(wald, alpha = 1, factors = FIG3_FACTORS)   # IUCN panels only, as script 10
+  expect_true(builds(fig3(rows, pi, pb, si, sb, wald, bo, pn)))
   expect_equal(fig3_height(3), 12.5)
   # fixed axes: a CI bound beyond the drawn area warns
   hi <- pi[pi$response == "extent", ]; hi$conf.high[1] <- 0.7
